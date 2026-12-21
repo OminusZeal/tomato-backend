@@ -1,0 +1,10 @@
+.env
+*.env.local
+application-local.yml
+application-local.properties
+*.key
+*.pem
+target/
+.idea/
+*.iml
+.DS_Store
