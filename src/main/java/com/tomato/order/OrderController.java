@@ -15,9 +15,14 @@ import java.util.UUID;
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderStatusService orderStatusService;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(
+            OrderService orderService,
+            OrderStatusService orderStatusService
+    ) {
         this.orderService = orderService;
+        this.orderStatusService = orderStatusService;
     }
 
     @PostMapping
@@ -49,5 +54,18 @@ public class OrderController {
             Authentication authentication
     ) {
         return orderService.get(id, authentication);
+    }
+
+    @PostMapping("/{id}/status")
+    public OrderResponse updateStatus(
+            @PathVariable UUID id,
+            @Valid @RequestBody ChangeOrderStatusRequest request,
+            Authentication authentication
+    ) {
+        return orderStatusService.changeStatus(
+                id,
+                request,
+                authentication
+        );
     }
 }
