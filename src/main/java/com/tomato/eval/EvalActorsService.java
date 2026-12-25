@@ -8,12 +8,14 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+import com.tomato.rider.RiderLocationService;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.tomato.rider.RiderLocationService;
 
 @Service
 @ConditionalOnProperty(name = "app.eval.enabled", havingValue = "true")
@@ -26,17 +28,20 @@ public class EvalActorsService {
     private final TransactionTemplate tx;
     private final StringRedisTemplate redis;
     private final JwtService jwtService;
+    private final RiderLocationService riderLocationService;
 
     public EvalActorsService(
             JdbcClient jdbc,
             TransactionTemplate tx,
             StringRedisTemplate redis,
-            JwtService jwtService
+            JwtService jwtService,
+            RiderLocationService riderLocationService
     ) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.redis = redis;
         this.jwtService = jwtService;
+        this.riderLocationService = riderLocationService;
     }
 
     public record SeededRider(UUID id, double lat, double lng, int capacity) {}
@@ -97,16 +102,12 @@ public class EvalActorsService {
             }
         });
 
-        long nowMs = System.currentTimeMillis();
         for (SeededRider r : ridersToSeed) {
-            // Spring Redis GEO Point takes (longitude, latitude)
-            redis.opsForGeo().add(RIDERS_GEO_KEY, new Point(r.lng(), r.lat()), r.id().toString());
-            redis.opsForValue().set("rider:online:" + r.id(), "1", ONLINE_TTL);
-            redis.opsForHash().putAll("rider:loc:" + r.id(), Map.of(
-                    "lat", String.valueOf(r.lat()),
-                    "lng", String.valueOf(r.lng()),
-                    "ts", String.valueOf(nowMs)
-            ));
+            riderLocationService.updateLocation(
+                    r.id(),
+                    r.lat(),
+                    r.lng()
+            );
         }
 
         return new EvalActorsController.EvalActorsResponse(riderActors, restaurantActors, customerActors);

@@ -40,3 +40,5 @@ app:
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
   eval:
     enabled: ${APP_EVAL_ENABLED:false}
+  rider:
+    offline-ttl-seconds: ${RIDER_OFFLINE_TTL_SECONDS:60}
