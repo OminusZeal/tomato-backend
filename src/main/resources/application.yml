@@ -42,3 +42,8 @@ app:
     enabled: ${APP_EVAL_ENABLED:false}
   rider:
     offline-ttl-seconds: ${RIDER_OFFLINE_TTL_SECONDS:60}
+  dispatch:
+    enabled: ${DISPATCH_ENABLED:true}
+    offer-expiry-seconds: ${OFFER_EXPIRY_SECONDS:30}
+    sweeper-interval-ms: ${DISPATCH_SWEEPER_INTERVAL_MS:2000}
+    radius-meters: ${DISPATCH_RADIUS_METERS:5000}

@@ -23,7 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.eval.enabled=true",
         "app.rider.offline-ttl-seconds=3",
         "spring.datasource.url=jdbc:postgresql://localhost:5432/tomato_test",
-        "spring.data.redis.database=15"
+        "spring.data.redis.database=15",
+        "app.dispatch.enabled=false"
 })
 @AutoConfigureMockMvc
 class RiderLocationIntegrationTest {

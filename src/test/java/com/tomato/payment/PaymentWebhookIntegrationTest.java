@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "app.eval.enabled=true",
         "spring.datasource.url=jdbc:postgresql://localhost:5432/tomato_test",
-        "spring.data.redis.database=15"
+        "spring.data.redis.database=15",
+        "app.dispatch.enabled=false"
 })
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
