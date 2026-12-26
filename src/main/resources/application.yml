@@ -47,3 +47,7 @@ app:
     offer-expiry-seconds: ${OFFER_EXPIRY_SECONDS:30}
     sweeper-interval-ms: ${DISPATCH_SWEEPER_INTERVAL_MS:2000}
     radius-meters: ${DISPATCH_RADIUS_METERS:5000}
+  tracking:
+    poll-interval-ms: ${TRACKING_POLL_INTERVAL_MS:2000}
+    heartbeat-interval-ms: ${TRACKING_HEARTBEAT_INTERVAL_MS:15000}
+    stream-timeout-ms: ${TRACKING_STREAM_TIMEOUT_MS:300000}
