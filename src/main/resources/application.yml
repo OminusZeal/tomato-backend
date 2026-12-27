@@ -51,3 +51,16 @@ app:
     poll-interval-ms: ${TRACKING_POLL_INTERVAL_MS:2000}
     heartbeat-interval-ms: ${TRACKING_HEARTBEAT_INTERVAL_MS:15000}
     stream-timeout-ms: ${TRACKING_STREAM_TIMEOUT_MS:300000}
+  support:
+    llm:
+      provider: ${LLM_PROVIDER:groq}
+      api-key: ${GROQ_API_KEY:}
+      model: ${LLM_MODEL:openai/gpt-oss-20b}
+      endpoint: ${LLM_ENDPOINT:https://api.groq.com/openai/v1/chat/completions}
+      timeout-seconds: 10
+
+    delay:
+      payment-minutes: 5
+      restaurant-minutes: 15
+      dispatch-minutes: 2
+      rider-minutes: 30

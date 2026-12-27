@@ -19,6 +19,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import java.io.IOException;
 import jakarta.servlet.DispatcherType;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableWebSecurity
@@ -59,6 +60,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/eval/actors").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/support/ask"
+                        ).hasAnyRole("CUSTOMER", "ADMIN")
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/support/delays"
+                        ).hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
