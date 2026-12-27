@@ -20,6 +20,11 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import java.io.IOException;
 import jakarta.servlet.DispatcherType;
 import org.springframework.http.HttpMethod;
+import jakarta.servlet.DispatcherType;
+
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.util.matcher.DispatcherTypeRequestMatcher;
 
 @Configuration
 @EnableWebSecurity
@@ -46,6 +51,21 @@ public class SecurityConfig {
                                 writeError(res, ApiError.of("FORBIDDEN", "Insufficient permissions", 403, req.getRequestURI())))
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                new AndRequestMatcher(
+                                        new DispatcherTypeRequestMatcher(
+                                                DispatcherType.ASYNC
+                                        ),
+                                        new AntPathRequestMatcher(
+                                                "/api/orders/*/track",
+                                                "GET"
+                                        )
+                                )
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/dispatch/surge"
+                        ).hasRole("ADMIN")
                         .requestMatchers(
                                 "/health",
                                 "/docs",

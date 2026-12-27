@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.dispatch.offer-expiry-seconds=30",
         "app.rider.offline-ttl-seconds=60",
         "spring.datasource.url=jdbc:postgresql://localhost:5432/tomato_dispatch_test",
-        "spring.data.redis.database=14"
+        "spring.data.redis.database=14",
+        "app.dispatch.surge.enabled=true"
 })
 @AutoConfigureMockMvc
 class DispatchIntegrationTest {
@@ -69,6 +70,8 @@ class DispatchIntegrationTest {
                 )
                 .query(String.class)
                 .single();
+        jdbc.sql("DELETE FROM dispatch_surge_zones")
+                .update();
 
         // Never truncate the development or production database.
         assertEquals("tomato_dispatch_test", database);
@@ -273,7 +276,114 @@ class DispatchIntegrationTest {
                 .query(Integer.class)
                 .single();
     }
+    @Test
+    void oldOrderCannotBeStarvedBySurgePriority()
+            throws Exception {
 
+        Actors actors = createActors(1, 1);
+
+        UUID oldOrder = createReadyOrder(actors);
+
+        UUID surgeOrder = createReadyOrder(actors);
+
+        prepareSurgeTestZones(
+                oldOrder,
+                surgeOrder
+        );
+
+        jdbc.sql("""
+            UPDATE dispatch_jobs
+
+            SET created_at =
+                clock_timestamp() - INTERVAL '90 seconds'
+
+            WHERE order_id = :id
+            """)
+                .param("id", oldOrder)
+                .update();
+
+        var leases = queue.claim(1);
+
+        assertEquals(1, leases.size());
+
+        assertEquals(
+                oldOrder,
+                leases.get(0).orderId()
+        );
+    }
+
+    private void prepareSurgeTestZones(
+            UUID normalOrder,
+            UUID surgeOrder
+    ) {
+
+        jdbc.sql("""
+            UPDATE orders
+
+            SET pickup_lat = 13.081,
+                pickup_lng = 80.271
+
+            WHERE id = :id
+            """)
+                .param("id", normalOrder)
+                .update();
+
+        jdbc.sql("""
+            UPDATE orders
+
+            SET pickup_lat = 13.151,
+                pickup_lng = 80.341
+
+            WHERE id = :id
+            """)
+                .param("id", surgeOrder)
+                .update();
+
+        jdbc.sql("""
+            INSERT INTO dispatch_surge_zones (
+                zone_lat,
+                zone_lng,
+                waiting_orders,
+                available_slots,
+                surge_factor,
+                dispatch_priority,
+                calculated_at
+            )
+
+            VALUES
+                (1308, 8027, 10, 20, 1.0, 1.0,
+                    clock_timestamp()),
+
+                (1315, 8034, 40, 8, 5.0, 5.0,
+                    clock_timestamp())
+            """)
+                .update();
+    }
+
+    @Test
+    void congestedZoneReceivesHigherDispatchPriority()
+            throws Exception {
+
+        Actors actors = createActors(1, 1);
+
+        UUID normalOrder = createReadyOrder(actors);
+
+        UUID surgeOrder = createReadyOrder(actors);
+
+        prepareSurgeTestZones(
+                normalOrder,
+                surgeOrder
+        );
+
+        var leases = queue.claim(1);
+
+        assertEquals(1, leases.size());
+
+        assertEquals(
+                surgeOrder,
+                leases.get(0).orderId()
+        );
+    }
     @Test
     void nearestAvailableRiderGetsOffer() throws Exception {
 

@@ -7,11 +7,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 
 @Service
 public class DispatchQueue {
 
     private final JdbcClient jdbc;
+
+    @Value("${app.dispatch.surge.enabled:false}")
+    private boolean surgeEnabled;
 
     public DispatchQueue(JdbcClient jdbc) {
         this.jdbc = jdbc;
@@ -33,34 +37,103 @@ public class DispatchQueue {
         String token = UUID.randomUUID().toString();
 
         return jdbc.sql("""
-                WITH candidates AS (
-                    SELECT id
-                    FROM dispatch_jobs
-                    WHERE (
-                        status = 'PENDING'
-                        AND next_attempt_at <= clock_timestamp()
-                    ) OR (
-                        status = 'LOCKED'
-                        AND locked_until <= clock_timestamp()
-                    )
-                    ORDER BY next_attempt_at, id
-                    LIMIT :limit
-                    FOR UPDATE SKIP LOCKED
-                )
-                UPDATE dispatch_jobs j
-                SET status = 'LOCKED',
-                    locked_by = :token,
-                    locked_until = clock_timestamp()
-                                   + interval '10 seconds',
-                    attempts = attempts + 1,
-                    updated_at = clock_timestamp()
-                FROM candidates c
-                WHERE j.id = c.id
-                RETURNING j.id, j.order_id,
-                          j.attempts, j.locked_by
+                        WITH candidates AS (
+                        
+                            SELECT j.id
+                        
+                            FROM dispatch_jobs j
+                        
+                            JOIN orders o
+                                ON o.id = j.order_id
+                        
+                            LEFT JOIN dispatch_surge_zones z
+                        
+                                ON :surgeEnabled
+                        
+                                AND z.zone_lat =
+                                    FLOOR(o.pickup_lat * 100)::INTEGER
+                        
+                                AND z.zone_lng =
+                                    FLOOR(o.pickup_lng * 100)::INTEGER
+                        
+                                AND z.calculated_at >=
+                                    clock_timestamp() - INTERVAL '20 seconds'
+                        
+                            WHERE (
+                        
+                                j.status = 'PENDING'
+                        
+                                AND j.next_attempt_at <= clock_timestamp()
+                        
+                            ) OR (
+                        
+                                j.status = 'LOCKED'
+                        
+                                AND j.locked_until <= clock_timestamp()
+                            )
+                        
+                            ORDER BY
+                        
+                                CASE
+                        
+                                    WHEN :surgeEnabled
+                                        AND j.created_at <=
+                                            clock_timestamp() - INTERVAL '60 seconds'
+                        
+                                    THEN 0
+                        
+                                    ELSE 1
+                        
+                                END ASC,
+                        
+                                CASE
+                        
+                                    WHEN :surgeEnabled
+                        
+                                        AND j.created_at >
+                                            clock_timestamp() - INTERVAL '60 seconds'
+                        
+                                    THEN COALESCE(z.dispatch_priority, 1.0)
+                        
+                                    ELSE 1.0
+                        
+                                END DESC,
+                        
+                                j.next_attempt_at,
+                        
+                                j.id
+                        
+                            LIMIT :limit
+                        
+                            FOR UPDATE OF j SKIP LOCKED
+                        )
+                        
+                        UPDATE dispatch_jobs j
+                        
+                        SET status = 'LOCKED',
+                        
+                            locked_by = :token,
+                        
+                            locked_until =
+                                clock_timestamp() + INTERVAL '10 seconds',
+                        
+                            attempts = j.attempts + 1,
+                        
+                            updated_at = clock_timestamp()
+                        
+                        FROM candidates c
+                        
+                        WHERE j.id = c.id
+                        
+                        RETURNING
+                            j.id,
+                            j.order_id,
+                            j.attempts,
+                            j.locked_by
                 """)
                 .param("limit", limit)
                 .param("token", token)
+                .param("surgeEnabled", surgeEnabled)
                 .query((rs, rowNum) -> new Lease(
                         rs.getLong("id"),
                         rs.getObject("order_id", UUID.class),

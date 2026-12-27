@@ -47,6 +47,11 @@ app:
     offer-expiry-seconds: ${OFFER_EXPIRY_SECONDS:30}
     sweeper-interval-ms: ${DISPATCH_SWEEPER_INTERVAL_MS:2000}
     radius-meters: ${DISPATCH_RADIUS_METERS:5000}
+    surge:
+      enabled: ${SURGE_ENABLED:false}
+      refresh-ms: ${SURGE_REFRESH_MS:5000}
+      max-zones: ${SURGE_MAX_ZONES:25}
+      max-factor: ${SURGE_MAX_FACTOR:5}
   tracking:
     poll-interval-ms: ${TRACKING_POLL_INTERVAL_MS:2000}
     heartbeat-interval-ms: ${TRACKING_HEARTBEAT_INTERVAL_MS:15000}
@@ -64,3 +69,9 @@ app:
       restaurant-minutes: 15
       dispatch-minutes: 2
       rider-minutes: 30
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    window-seconds: ${RATE_LIMIT_WINDOW_SECONDS:60}
+    order-requests: ${RATE_LIMIT_ORDER_REQUESTS:600}
+    location-requests: ${RATE_LIMIT_LOCATION_REQUESTS:120}
+    support-requests: ${RATE_LIMIT_SUPPORT_REQUESTS:5}
