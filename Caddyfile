@@ -1,0 +1,5 @@
+{$TOMATO_DOMAIN} {
+    reverse_proxy backend:8080 {
+        flush_interval -1
+    }
+}
